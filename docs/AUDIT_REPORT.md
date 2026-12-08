@@ -1,0 +1,12 @@
+# Swagata Desk — Audit & Hardening Report
+
+During the build, TypeScript verification, and live API integration audit, the following real issues were identified and fixed:
+
+| # | Area | Finding | Fix Applied | Verification |
+| --- | --- | --- | --- | --- |
+| 1 | Backend Routing (`server/_core/index.ts`) | `adminRouter` was mounted after org-scoped routers that registered `requireOrg` on `"/"`, causing Platform Admin accounts without an org membership to receive `403`. | Mounted `apiV1.use("/admin", adminRouter)` immediately after `publicChatRouter` and before org-scoped routers. | Verified `200 OK` for `admin@swagata.demo` and `403` for non-admin in `swagata.test.ts`. |
+| 2 | Public Chat Contract (`PublicChatPage.tsx`) | Frontend initially called `/public/chat/:slug`, while backend exposes `/public/orgs/:slug`, `/public/orgs/:slug/conversations`, and `/public/conversations/:id/messages` with `X-Visitor-Token`. | Aligned `PublicChatPage.tsx` with the exact visitor-token endpoints and response fields (`durationMinutes`, `receptionist`). | Verified `200`/`201` end-to-end in `swagata.test.ts`. |
+| 3 | Availability Contract (`AppointmentsPage.tsx`) | `NewBookingDialog` expected `{ slots }` from `/api/v1/availability`, whereas backend returns `{ data }`, and `POST /appointments` requires `customerId`. | Updated `NewBookingDialog` to read `{ data }` and create/resolve the customer via `POST /api/v1/customers` before booking. | Verified `201` booking and `409` overlap rejection in `swagata.test.ts`. |
+| 4 | Admin Overview Contract (`AdminPages.tsx`) | `AdminOverviewPage` expected nested `data.counts.*` while `GET /api/v1/admin/overview` returns top-level metric fields. | Aligned `AdminOverviewPage` with top-level `{ organizations, users, appointments, conversations, calls }`. | Verified via `tsc --noEmit` and live integration test. |
+| 5 | Demo Login Credentials (`AuthPages.tsx`) | Platform admin demo chip used `admin@swagatadesk.demo` instead of seeded `admin@swagata.demo`. | Updated demo login chip to `admin@swagata.demo`. | Verified login returns `200` + `sd_session` cookie. |
+| 6 | Unused Starter Boilerplate | Leftover template tRPC/OAuth files (`server/routers.ts`, `server/_core/oauth.ts`, `client/src/lib/trpc.ts`, `server/platform.test.ts`) conflicted with the new REST + MySQL schema. | Removed unused starter files so TypeScript, Vite, and Vitest run cleanly with zero warnings or dead code. | `npx tsc --noEmit`, `pnpm build`, and `pnpm test` all pass. |

@@ -1,0 +1,10 @@
+# Swagata Desk Engineering Decisions (`docs/DECISIONS.md`)
+
+1. **Database Engine:** Uses Manus-provisioned MySQL-compatible database via Drizzle ORM (`drizzle-orm/mysql2`) with `server/db.ts` idle-connection pool management (240s idle timeout, read retry). String UUID v4 primary keys (`varchar(36)`) used across all tables.
+2. **Authentication:** Built-in email/password authentication with `bcryptjs` (cost 12) and `sd_session` HttpOnly cookie storing SHA-256 token hash in `sessions` table. Manus OAuth is replaced as explicitly requested by Section 1.5 and Section 10.
+3. **Preview Cookie & Iframe Compatibility:** `sd_session` uses `SameSite=None; Secure` when accessed over HTTPS (including Manus Preview iframe) and `SameSite=Lax` on plain HTTP localhost. Helmet disables `X-Frame-Options` and `frame-ancestors` restrictions so Manus Preview embedding works reliably.
+4. **Routing:** Uses `react-router-dom` (v7) for SPA routing with lazy-loaded route chunks and URL-synced filters (`useSearchParams`), plus `client/public/manus-routes.json` manifest.
+5. **Multilingual Copy (Kannada & Hindi):** Natural, polite templates authored in `server/src/receptionist/i18n/{en,kn,hi}.ts`; a native Kannada and Hindi speaker should review all templates before a real commercial launch.
+6. **AI Receptionist Default Mode:** Deterministic `RuleBrain` runs by default (`AI_PROVIDER=rules`) with zero API keys required. Optional `LlmBrain` (`AI_PROVIDER=llm`) uses Manus's built-in LLM endpoint if configured, with Zod validation, 4-second timeout, and automatic fallback to `RuleBrain`.
+7. **Workspace Structure:** Keeps Manus `web-db-user` root layout (`client/`, `server/`, `shared/`, `drizzle/`) so `pnpm dev`, `pnpm build`, `pnpm start`, and the platform `Dockerfile` work seamlessly out of the box without breaking deployment contracts.
+8. **Auto-Seed on Boot:** Server checks if `organizations` table is empty on startup and runs the idempotent seed automatically so the live deployment has full demo data on first visit with zero manual steps.
